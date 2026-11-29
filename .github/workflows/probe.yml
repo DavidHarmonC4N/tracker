@@ -9,13 +9,16 @@ jobs:
       - name: Look at the store
         run: |
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          curl -sL -m 60 -A "$UA" https://www.elecrow.com/sitemap.xml -o sm.xml
-          echo "=== sitemap urls matching"
-          grep -oE '<loc>[^<]+</loc>' sm.xml | sed 's/<[^>]*>//g' | grep -iE 'meshtastic|lora|mesh|antenna|t1000|tracker|heltec|rak|wio|sensecap|thinknode|crowpanel.*(lora|mesh)' | sort -u | head -80
-          echo "=== count"
-          grep -oE '<loc>[^<]+</loc>' sm.xml | wc -l
-          echo "=== robots"
-          curl -sL -m 30 -A "$UA" https://www.elecrow.com/robots.txt | head -40
-          echo "=== search page"
-          curl -sL -m 30 -A "$UA" "https://www.elecrow.com/catalogsearch/result/?q=meshtastic" -o s.html -w "%{http_code} %{size_download}\n"
-          grep -oE 'href="https://www\.elecrow\.com/[a-z0-9-]+\.html"' s.html | sort -u | head -50
+          curl -sL -m 40 -A "$UA" https://www.elecrow.com/meshtastic.html -o cat.html -w "category %{http_code} %{size_download}\n"
+          echo "=== product links on the category page"
+          grep -oE 'href="https://www\.elecrow\.com/[a-z0-9-]+\.html"' cat.html | sed 's/href="//;s/"//' | sort -u | grep -viE 'service|cutting|accessories\.html|actuators|ai\.html|clearance|cooperated|sensors|mcu|lora\.html|meshtastic\.html|meshcore\.html' | head -80
+          echo "=== product titles"
+          grep -oE 'class="product-item-link"[^>]*>[^<]+' cat.html | sed 's/.*>//' | head -60
+          sleep 30
+          P=$(grep -oE 'href="https://www\.elecrow\.com/[a-z0-9-]*thinknode[a-z0-9-]*\.html"' cat.html | sed 's/href="//;s/"//' | head -1)
+          echo "=== sample product: $P"
+          curl -sL -m 40 -A "$UA" "$P" -o p.html -w "%{http_code} %{size_download}\n"
+          grep -oE '"@type" ?: ?"(Product|Offer)"' p.html | sort | uniq -c
+          grep -oE '"(price|priceCurrency|availability|sku)" ?: ?"?[^",}]+' p.html | head -12
+          grep -oE '<meta property="(product:price:amount|product:price:currency|og:title)" content="[^"]+"' p.html | head
+          grep -oE 'Add to Cart|Sold Out|Out of Stock|In stock|Pre-order' p.html | sort | uniq -c
