@@ -1,0 +1,20 @@
+name: Probe
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look at the store
+        run: |
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          for u in https://m.elecrow.com/pages/shop/ https://www.elecrow.com/meta.json https://www.elecrow.com/products.json?limit=2 https://m.elecrow.com/products.json?limit=2 https://m.elecrow.com/meta.json https://www.elecrow.com/sitemap.xml; do
+            echo "=== $u"
+            curl -sL -m 30 -A "$UA" -o out.txt -w "%{http_code} %{content_type} %{size_download} %{url_effective}\n" "$u"
+            head -c 700 out.txt | tr '\n' ' '; echo
+          done
+          echo "=== shop page: links with meshtastic/lora"
+          curl -sL -m 30 -A "$UA" https://m.elecrow.com/pages/shop/ | grep -oiE 'href="[^"]*(meshtastic|lora|mesh|antenna|heltec|t1000|tracker|node)[^"]*"' | sort -u | head -60
+          echo "=== platform hints"
+          curl -sL -m 30 -A "$UA" https://m.elecrow.com/pages/shop/ | grep -oiE 'cdn\.shopify|Shopify\.currency[^;]{0,80}|woocommerce|magento|bigcommerce' | sort | uniq -c
