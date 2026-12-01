@@ -82,7 +82,7 @@ function fetch_page(string $url, ?string $rules = null): array {
                 return strlen($chunk);
             },
         ]);
-        $wait = ($lastRequest[$host] ?? 0) + REQUEST_GAP_SECONDS - microtime(true);
+        $wait = ($lastRequest[$host] ?? 0) + max(REQUEST_GAP_SECONDS, $rules !== null ? robots_crawl_delay($rules) : 0) - microtime(true);
         if ($wait > 0) {
             usleep((int)ceil($wait * 1_000_000));
         }
@@ -118,6 +118,36 @@ function fetch_page(string $url, ?string $rules = null): array {
         return [$status, $body];
     }
     throw new ScanFailure('Too many redirects.');
+}
+
+/** The pause a seller's robots.txt asks for between requests ("Crawl-delay"), in seconds, for this checker or for everyone. Capped at a minute. */
+function robots_crawl_delay(string $rules): int {
+    $agents = [];
+    $sawRule = false;
+    $delays = [];
+    foreach (preg_split('/\R/', $rules) as $line) {
+        $line = trim(explode('#', $line, 2)[0]);
+        if (!str_contains($line, ':')) {
+            continue;
+        }
+        [$key, $value] = array_map('trim', explode(':', $line, 2));
+        $key = strtolower($key);
+        if ($key === 'user-agent') {
+            if ($sawRule) {
+                $agents = [];
+                $sawRule = false;
+            }
+            $agents[] = strtolower($value);
+        } elseif ($agents && in_array($key, ['allow', 'disallow', 'crawl-delay'], true)) {
+            $sawRule = true;
+            if ($key === 'crawl-delay' && is_numeric($value) && (float)$value > 0) {
+                foreach ($agents as $agent) {
+                    $delays[$agent] = max($delays[$agent] ?? 0, (float)$value);
+                }
+            }
+        }
+    }
+    return (int)min(60, ceil($delays['offgridcommstracker'] ?? $delays['*'] ?? 0));
 }
 
 function robots_allows(string $url, string $rules): bool {
