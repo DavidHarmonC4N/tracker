@@ -315,6 +315,7 @@ Each radio can carry `antenna_port` (`sma`, `rp-sma`, `n`, `ufl` or `none`, see 
 - **Antenna pages** list radios whose port matches (`antenna_fitting_radios()`). Cables and NMO antennas list none.
 - **Connector words:** `antenna_connector_key()` reads the seller's wording ("SMA male", "N-Type", "U.FL to RP-SMA female"). RP-SMA is never read as SMA. Nothing is guessed when the connector is unknown.
 - **Sellers:** the starter list also has antennas from Atlavox, RAKwireless, ameriDroid, SpecFive and Muzi Works. Their connectors, bands and lengths were taken from the product pages. Every one is read automatically from the store's product feed. MeshSmith (`shop.meshsmith.net`, a Shopify store behind the `meshsmith.net` site) adds three 1 W boards (Photon-1W, PiMesh-1W, EtherMesh-1W, tracked by their 915 MHz options) and three antennas or pigtails.
+- **Elecrow:** `www.elecrow.com` is a Magento store, not Shopify, so there is no product feed. Its ten ThinkNode radios (M1 to M9, with the M2 in two forms), the MeshStick USB node and a folding directional antenna are read from the structured price and stock data on each product page, one page at a time. Its `robots.txt` asks for 30 seconds between requests, and the checker now honours any `Crawl-delay` a seller sets (up to a minute), so a full pass over Elecrow takes a few runs. Prices are in dollars, shipped from China.
 
 ### Checker health alerts
 

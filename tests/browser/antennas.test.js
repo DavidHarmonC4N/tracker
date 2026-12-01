@@ -36,7 +36,7 @@ run(async (t) => {
   t.ok('the connector filter matches exactly', conns.includes('N female') && nf.length > 0 && nf.length < ants.length, nf.length + '');
   await p.selectOption('#connector', '');
   await p.selectOption('#atype', 'antenna_directional');
-  t.ok('the type filter finds the Yagi', (await names()).length >= 1 && (await names()).every((n) => /Yagi/.test(n)));
+  t.ok('the type filter finds the Yagi and the other directional antennas', (await names()).length >= 1 && (await names()).every((n) => /Yagi|directional/i.test(n)));
   await p.selectOption('#atype', '');
 
   // back to radios: antenna filters are cleared, radio filters return
