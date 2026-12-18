@@ -11,7 +11,23 @@ define('OFFGRID_APP', true);
 require __DIR__ . '/../includes/app.php';
 require __DIR__ . '/../includes/scanner.php';
 
+/** Calls the tracker, trying again a few times when the answer shows the request never reached ingest.php (a front proxy saying 405 or 502, say). */
 function api(string $base, string $token, string $action, array $body): array {
+    $waits = [5, 20, 45];
+    for ($try = 0;; $try++) {
+        try {
+            return api_once($base, $token, $action, $body);
+        } catch (RuntimeException $failure) {
+            if ($try >= count($waits) || !runner_should_retry($failure->getCode())) {
+                throw $failure;
+            }
+            echo 'Tracker API ' . $action . ' failed (HTTP ' . $failure->getCode() . '), trying again in ' . $waits[$try] . " seconds.\n";
+            sleep($waits[$try]);
+        }
+    }
+}
+
+function api_once(string $base, string $token, string $action, array $body): array {
     $seen = [];
     $curl = curl_init($base . 'ingest.php?action=' . $action);
     curl_setopt_array($curl, [
@@ -37,7 +53,7 @@ function api(string $base, string $token, string $action, array $body): array {
             . (is_array($data) && isset($data['error']) ? ': ' . $data['error'] : '') . ').'
             . (!is_array($data) || !isset($data['error']) ? ' The response did not come from ingest.php. First 200 characters: '
                 . substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$response))), 0, 200)
-                . ($seen ? ' [' . implode('; ', $seen) . ']' : '') : ''));
+                . ($seen ? ' [' . implode('; ', $seen) . ']' : '') : ''), is_array($data) ? -1 : $code);
     }
     return $data;
 }

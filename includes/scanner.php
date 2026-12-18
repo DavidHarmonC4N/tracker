@@ -740,6 +740,11 @@ function check_listing(string $dir, array $item, array &$state): void {
     store_scan($dir, $item['id'], scan_fingerprint($item), $host, $new, $message, $cooldownUntil);
 }
 
+/** Whether the runner should try a tracker call again: only when the answer did not come from ingest.php (an HTTP code from a proxy in front, or none at all). */
+function runner_should_retry(int $code): bool {
+    return in_array($code, [0, 405, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524], true);
+}
+
 function is_remote(array $item): bool {
     return ($item['checker'] ?? 'server') === 'remote';
 }
